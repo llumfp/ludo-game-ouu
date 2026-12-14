@@ -66,6 +66,101 @@ number of rolls.
 
 \subsection{Computing an optimal policy}\label{sec:one-policy}
 
+\subsection{Bellman optimality equation}
+
+Let $V(x,d)$ be the maximal expected total reward from state $(x,d)$, the
+current roll included. Terminal condition and optimality equation:
+\[
+  V(L,\dots,L,d)=0,\qquad
+  V(x,d)=-1+\max_{z\in A(x,d)}\frac16\sum_{d'=1}^{6}V\big(f(x,d,z),d'\big).
+\]
+
+\paragraph{Value before rolling.} After the move the next roll $d'$ is still
+unknown, so the equation always averages $V$ over $d'$. We give this average a
+name:
+\[
+  W(x)=\frac16\sum_{d=1}^{6}V(x,d),
+\]
+the expected total reward when the horses are at $x$ and the die has not been
+rolled yet. Substituting it into the Bellman equation gives
+\[
+  V(x,d)=-1+\max_{z\in A(x,d)}W\big(f(x,d,z)\big),
+\]
+and averaging over $d$ gives an equation in $W$ only:
+\[
+  W(L,\dots,L)=0,\qquad
+  W(x)=-1+\frac16\sum_{d=1}^{6}\max_{z\in A(x,d)}W\big(f(x,d,z)\big).
+\]
+Working with $W$ loses nothing: $V$ is recovered from the line above, and the
+optimal action for roll $d$ is the $z$ achieving the maximum. It also needs one
+value per position vector $x$ instead of six. The expected number of rolls of
+the whole game is $-W(0,\dots,0)$.
+
+\subsection{Algorithm}
+
+\paragraph{The only cycles are passes.} Horses never move backwards: a legal
+move increases $\sum_i x^i$ strictly, and a pass leaves $x$ unchanged. Hence
+the right-hand side of the equation for $W(x)$ contains
+\begin{itemize}[nosep]
+  \item values $W(x')$ of states that are further ahead ($\sum_i x'^i>\sum_i x^i$), and
+  \item $W(x)$ itself, once for each roll that gives a pass.
+\end{itemize}
+Let $k(x)$ be the number of rolls $d$ with no legal move. Then
+\[
+  W(x)=-1+\frac16\sum_{d:\,A(x,d)\neq\{0\}}\max_{z}W\big(f(x,d,z)\big)+\frac{k(x)}{6}\,W(x),
+\]
+and moving the last term to the left,
+\[
+  \Big(1-\frac{k(x)}{6}\Big)W(x)=-1+\frac16\sum_{d:\,A(x,d)\neq\{0\}}\max_{z}W\big(f(x,d,z)\big).
+\]
+
+\begin{lemma}
+For every non-terminal $x$, $k(x)\le5$; hence $1-k(x)/6\ge 1/6>0$ and
+\[
+  W(x)=\frac{-1+\frac16\sum_{d:\,A(x,d)\neq\{0\}}\max_{z}W\big(f(x,d,z)\big)}{1-k(x)/6}.
+\]
+\end{lemma}
+\begin{proof}
+If $x$ is not terminal, some horse $i$ has $x^i<L$. If $x^i=0$, the roll $6$
+lets it enter; if $1\le x^i\le L-1$, the roll $1$ moves it, since
+$x^i+1\le L$. So at least one roll gives a legal move.
+\end{proof}
+
+\paragraph{Consequence.} Every $W(x)$ only needs values of states further
+ahead. Starting from $W(L,\dots,L)=0$ and processing the states in
+decreasing order of $\sum_i x^i$, each value is computed exactly once: no
+value iteration and no stopping criterion are needed.
+
+\paragraph{Example.} One horse. At $L-1$ only the roll $1$ works, so $k=5$
+and $\frac16 W(L-1)=-1$, i.e.\ $W(L-1)=-6$ (six rolls on average, as for a
+success of probability $1/6$). At $L-2$, the roll $2$ reaches the end
+($W=0$), the roll $1$ leads to $L-1$, and $3,4,5,6$ give a pass, so $k=4$:
+\[
+  \tfrac13\,W(L-2)=-1+\tfrac16\cdot0+\tfrac16\cdot(-6)=-2
+  \quad\Rightarrow\quad W(L-2)=-6.
+\]
+
+\begin{algorithm}[H]
+\caption{Backward sweep for the one-player game}
+\KwIn{board parameters $N,\ell,H$}
+\KwOut{$W$ and an optimal policy $\pi$}
+$W(L,\dots,L)\gets 0$\;
+\ForEach{position vector $x\neq(L,\dots,L)$, in decreasing order of $\sum_i x^i$}{
+  $k\gets 0$, $\ \Sigma\gets 0$\;
+  \ForEach{$d\in\{1,\dots,6\}$}{
+    \eIf{$A(x,d)=\{0\}$}{$k\gets k+1$\;}{
+      $\pi(x,d)\gets\arg\max_{z\in A(x,d)} W(f(x,d,z))$\;
+      $\Sigma\gets\Sigma+W(f(x,d,\pi(x,d)))$\;
+    }
+  }
+  $W(x)\gets\dfrac{-1+\Sigma/6}{1-k/6}$\;
+}
+\end{algorithm}
+
+
+\end{document}
+
+
 \subsection{Policy properties and computational limits}\label{sec:one-limits}
 
 \subsection{Bonus: proof of a policy property}\label{sec:one-proof}
