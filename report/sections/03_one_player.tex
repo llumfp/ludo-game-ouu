@@ -1,6 +1,68 @@
 \section{One player}\label{sec:one}
 
+All opponents are removed. All horses start in the base and the game ends
+when all of them have reached the end. The goal is to minimise the expected
+number of die rolls needed to finish, counting extra rolls and rolls with no
+legal move.
+
 \subsection{MDP model}\label{sec:one-model}
+
+\paragraph{The board as a line.} With one player there are no captures and no
+squares blocked by opponents. Every horse follows the same fixed path
+(starting square, once around the shared track, private lane, end) and never
+visits a square twice. We therefore number the squares of this path
+$1,\dots,L-1$, call the base $0$ and the end $L$, and describe each horse by
+one integer: how far along its path it is.
+
+\paragraph{States.}
+\[
+  s=(x^1,\dots,x^H,d)\in S=\{0,1,\dots,L\}^H\times\{1,\dots,6\},
+\]
+where $x^i$ is the position of horse $i$ ($x^i=0$: in the base, $x^i=L$: at
+the end) and $d$ is the roll just observed. We write $x=(x^1,\dots,x^H)$.
+
+\paragraph{Initial and terminal states.}
+\[
+  s_0=(0,\dots,0,d),\quad d\sim\mathrm{Unif}\{1,\dots,6\},
+  \qquad
+  S_T=\{(L,\dots,L,d):\ d=1,\dots,6\}.
+\]
+
+\paragraph{Actions.} Action $z=i$ moves horse $i$. Horse $i$ can be moved if
+\[
+  \big(x^i=0 \text{ and } d=6\big)
+  \quad\text{or}\quad
+  \big(1\le x^i\le L-1 \text{ and } x^i+d\le L\big),
+\]
+the second condition encoding that the exact roll is needed to reach the end.
+$A(x,d)$ is the set of movable horses, or $\{0\}$ (pass) if it is empty.
+
+\paragraph{Move function.} Only horse $z$ changes:
+\[
+  f(x,d,z)^i=\begin{cases}
+    1 & \text{if } i=z,\ x^i=0,\ d=6,\\
+    x^i+d & \text{if } i=z,\ 1\le x^i\le L-1,\ x^i+d\le L,\\
+    x^i & \text{otherwise.}
+  \end{cases}
+\]
+
+\paragraph{Transition probabilities.} The move is deterministic; the only randomness is the next
+roll $d'$, which is uniform and independent:
+\[
+  P\big((x',d')\mid (x,d),z\big)=\begin{cases}
+    \dfrac16 & \text{if } x'=f(x,d,z),\\[6pt]
+    0 & \text{otherwise.}
+  \end{cases}
+\]
+
+\paragraph{Reward.} Every roll gives a reward of $-1$, and terminal states
+give $0$:
+\[
+  r(s,z)=-1 \ \text{ for } s\notin S_T,\qquad r(s)=0 \ \text{ for } s\in S_T.
+\]
+The total reward of a game is therefore minus the number of rolls, so
+maximising the expected total reward is the same as minimising the expected
+number of rolls.
 
 \subsection{Computing an optimal policy}\label{sec:one-policy}
 
