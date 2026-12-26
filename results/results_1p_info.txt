@@ -1,0 +1,5 @@
+date: 2026-12-26 13:04
+command: python -m experiments.experiment_1p 
+device: Dell Latitude 3410, Intel Core i3-10110U (2 cores, 4 threads), 8 GB RAM
+system: Windows-11-10.0.26300-SP0, 4 logical CPUs
+python: 3.15.3
