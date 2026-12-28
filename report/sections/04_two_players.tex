@@ -1,7 +1,214 @@
 \section{Two players}\label{sec:two}
+We now introduce a second player, with all $H$ horses of each player initially in their respective bases. (In the two-horse version, $H = 2$.) Player~I (maximizer) and Player~II (minimizer) play a turn-based, zero-sum stochastic (Markov) game with opposite payoffs: $+1$ when Player~I wins, $-1$ when Player~II wins, and $0$ for nonterminating play. We keep the notation $N, l, H$ and $L = N + l$ from Part~1, assuming $N$ is even (e.g., $N = 52$, $l = 6$, $L = 58$, so that $N/2 = 26$ is the offset between the two starting squares).
+
+\paragraph{Board conventions and rule assumptions.}
+Each horse is described by its progress along its own path: $0$ is its base, $1, \dots, N$ are the $N$ squares of the shared track (with $1$ the player's starting square), $N+1, \dots, L-1$ are the $l-1$ squares of its private lane, and $L$ is the end. Player~I's starting square lies at global track index $0$ and Player~II's at $N/2$. Thus, a horse at shared-track position $u \in \{1, \dots, N\}$ occupies global index
+\[
+\phi_1(u) = (u - 1) \bmod N, \qquad \phi_2(u) = (u - 1 + N/2) \bmod N.
+\]
+For $u, v \in \{1, \dots, N\}$, the two horses share the same square if and only if $\phi_1(u) = \phi_2(v)$, which is equivalent to $|u - v| = N/2$. We assume that: (i) rolling a $6$ grants an extra roll to the same player; (ii) there are no blockades or safe squares (own horses may share a square); and (iii) landing on a shared-track square occupied by opponent horse(s) captures them and sends them back to base~$0$.
 
 \subsection{Stochastic game model}\label{sec:two-model}
+Let $x_1 = (x_1^1, \dots, x_1^H)$ and $x_2 = (x_2^1, \dots, x_2^H) \in \{0, 1, \dots, L\}^H$ denote the position vectors of Player~I and Player~II, respectively, and write $\mathbf{0} = (0, \dots, 0)$ and $\mathbf{L} = (L, \dots, L)$. Since the game stops as soon as one player reaches $\mathbf{L}$, the configuration $(\mathbf{L}, \mathbf{L})$ is unreachable and excluded from the state space.
 
-\subsection{Solving small instances by dynamic programming}\label{sec:two-dp}
+\paragraph{States and player to move.}
+We include the observed die roll $d \in \{1, \dots, 6\}$ in the state so that transitions are separated into a deterministic move followed by a random next roll:
+\[
+s = (x_1, x_2, p, d) \in S = S_1 \sqcup S_2,
+\]
+where $p \in \{1, 2\}$ is the player to move and
+\[
+S_p = \bigl\{(x_1, x_2, p, d) \in \{0, \dots, L\}^H \times \{0, \dots, L\}^H \times \{p\} \times \{1, \dots, 6\} : (x_1, x_2) \neq (\mathbf{L}, \mathbf{L})\bigr\}.
+\]
+The state space $S$ is finite. At $s \in S_1$, Player~I maximizes the expected payoff; at $s \in S_2$, Player~II minimizes it.
 
-\subsection{Exploring larger instances}\label{sec:two-large}
+\paragraph{Initial and terminal states.}
+The game starts with all horses in base and Player~I rolling first:
+\[
+s_0 = (\mathbf{0}, \mathbf{0}, 1, d), \qquad d \sim \mathrm{Unif}\{1, \dots, 6\}.
+\]
+The winning states for Player~I and Player~II are
+\[
+S_{\mathrm{win}} = \{(\mathbf{L}, x_2, p, d) \in S\}, \qquad S_{\mathrm{loss}} = \{(x_1, \mathbf{L}, p, d) \in S\},
+\]
+and the set of terminal states is $S_T = S_{\mathrm{win}} \sqcup S_{\mathrm{loss}}$ (disjoint since $(\mathbf{L}, \mathbf{L}) \notin S$). Notice that both $p = 1$ and $p = 2$ are allowed in $S_{\mathrm{win}}$ and $S_{\mathrm{loss}}$ because a winning move may occur on a roll of $6$ (which keeps $p' = p$).
+
+\paragraph{Legal actions.}
+For a terminal state $s \in S_T$, we set $A(s) = \{0\}$ (absorbing dummy action). For a non-terminal state $s = (x_1, x_2, p, d) \in S \setminus S_T$, action $z = i \in \{1, \dots, H\}$ moves horse $i$ of player $p$ and is legal if
+\[
+(x_p^i = 0 \text{ and } d = 6) \qquad \text{or} \qquad (1 \le x_p^i \le L - 1 \text{ and } x_p^i + d \le L).
+\]
+As in Part~1, $A(x_1, x_2, p, d)$ is the set of legal indices $i$, or $\{0\}$ (pass) if this set is empty.
+
+\paragraph{Move function and extra rolls.}
+We define the deterministic board update $f(x_1, x_2, p, d, z) = (x_1', x_2')$ as follows. If $z = 0$, then $(x_1', x_2') = (x_1, x_2)$. If $z \in \{1, \dots, H\}$, let $u$ be the new position of horse $z$ of player $p$:
+\[
+u = \begin{cases}
+1 & \text{if } x_p^z = 0 \text{ and } d = 6,\\
+x_p^z + d & \text{if } 1 \le x_p^z \le L - 1 \text{ and } x_p^z + d \le L.
+\end{cases}
+\]
+We set $(x_p')^z = u$, $(x_p')^i = x_p^i$ for $i \neq z$, and update the opponent $q = 3 - p$ to account for captures:
+\[
+(x_q')^j = \begin{cases}
+0 & \text{if } u \in \{1, \dots, N\},\; x_q^j \in \{1, \dots, N\},\; |u - x_q^j| = N/2,\\
+x_q^j & \text{otherwise.}
+\end{cases}
+\]
+Because rolling a $6$ grants an extra roll, the next player to move is
+\[
+\nu(p, d) = \begin{cases}
+p & \text{if } d = 6,\\
+3 - p & \text{if } d \in \{1, \dots, 5\}.
+\end{cases}
+\]
+
+\paragraph{Transition probabilities.}
+For $s = (x_1, x_2, p, d) \in S \setminus S_T$ and $z \in A(s)$, the move is deterministic and the only randomness is the next die roll $d' \sim \mathrm{Unif}\{1, \dots, 6\}$:
+\[
+P\bigl((x_1'', x_2'', p'', d') \mid (x_1, x_2, p, d), z\bigr) = \begin{cases}
+\frac{1}{6} & \text{if } (x_1'', x_2'', p'') = \bigl(f(x_1, x_2, p, d, z),\, \nu(p, d)\bigr),\\
+0 & \text{otherwise.}
+\end{cases}
+\]
+Terminal states are absorbing: for $s \in S_T$, $P(s \mid s, 0) = 1$.
+
+\paragraph{Payoffs and rewards (from Player~I's perspective).}
+We consider two equivalent ways to encode the zero-sum objective ($+1$ for a win of Player~I, $-1$ for a win of Player~II, $0$ for nonterminating play):
+\begin{itemize}
+\item \emph{Terminal-payoff form (finite-horizon truncation, $\gamma = 1$):} set $r(s, z) = 0$ for all $s, z$, and define the terminal payoff
+\[
+g(s) = \begin{cases}
++1 & \text{if } s \in S_{\mathrm{win}},\\
+-1 & \text{if } s \in S_{\mathrm{loss}},\\
+0 & \text{if } s \in S \setminus S_T.
+\end{cases}
+\]
+Since $S_T$ is absorbing with $r = 0$, stopping at horizon $T$ yields $+1$ if Player~I wins within $T$ rolls, $-1$ if Player~II wins within $T$ rolls, and $0$ otherwise.
+\item \emph{One-shot reward form (infinite horizon, $\gamma \in (0, 1]$):} for $s \in S \setminus S_T$ and $z \in A(s)$ with $(x_1', x_2') = f(x_1, x_2, p, d, z)$, set
+\[
+r(s, z) = \begin{cases}
++1 & \text{if } x_1' = \mathbf{L},\\
+-1 & \text{if } x_2' = \mathbf{L},\\
+0 & \text{otherwise,}
+\end{cases}
+\]
+and $r(s, 0) = 0$ for $s \in S_T$. Because $S_T$ is absorbing with zero reward, the payoff is collected only once upon entering $S_T$. For $\gamma = 1$, the cumulative payoff $\sum_{t=0}^{\infty} r(s_t, a_t)$ equals $+1$, $-1$, or $0$ in the winning, losing, and nonterminating cases, respectively. For $\gamma \in (0, 1)$, a win/loss at roll $\tau$ pays $\pm \gamma^{\tau-1}$ and nonterminating play pays $0$, so $|V_\gamma(s)| \le 1$ everywhere.
+\end{itemize}
+Note that intermediate moves receive reward $0$ (rather than ad-hoc bonuses for captures) so that players cannot profit from looping indefinitely to collect capture rewards.
+
+
+\subsection{Bellman equations and pre-roll value $W$}
+
+As in Part~1, after each action the next die roll $d'$ is unknown, so we define the value \emph{before rolling} for each $(x_1, x_2, p)$:
+\[
+W(x_1, x_2, p) = \frac{1}{6} \sum_{d=1}^{6} V(x_1, x_2, p, d).
+\]
+Working with $W$ loses no information: $V$ and optimal pure Markov strategies (which exist because the game is turn-based, with no simultaneity) are recovered immediately from $W$, while storing one value per $(x_1, x_2, p)$ instead of six.
+
+\paragraph{Finite-horizon backward induction ($\gamma = 1$).}
+Using the terminal-payoff form with horizon $T$, define $W_t(x_1, x_2, p) = \frac{1}{6}\sum_{d=1}^{6} V_t(x_1, x_2, p, d)$. For $t = T$:
+\[
+W_T(\mathbf{L}, x_2, p) = +1, \qquad W_T(x_1, \mathbf{L}, p) = -1, \qquad W_T(x_1, x_2, p) = 0 \quad (x_1 \neq \mathbf{L},\, x_2 \neq \mathbf{L}).
+\]
+For $t = T - 1, \dots, 0$, terminal configurations stay fixed ($W_t(\mathbf{L}, x_2, p) = +1$, $W_t(x_1, \mathbf{L}, p) = -1$), while for non-terminal $(x_1, x_2)$:
+\begin{align*}
+V_t(x_1, x_2, 1, d) &= \max_{z \in A(x_1, x_2, 1, d)} W_{t+1}\bigl(f(x_1, x_2, 1, d, z),\, \nu(1, d)\bigr),\\
+V_t(x_1, x_2, 2, d) &= \min_{z \in A(x_1, x_2, 2, d)} W_{t+1}\bigl(f(x_1, x_2, 2, d, z),\, \nu(2, d)\bigr).
+\end{align*}
+Averaging over $d \in \{1, \dots, 6\}$ gives the recursion in $W$ only:
+\begin{align*}
+W_t(x_1, x_2, 1) &= \frac{1}{6} \sum_{d=1}^{6} \max_{z \in A(x_1, x_2, 1, d)} W_{t+1}\bigl(f(x_1, x_2, 1, d, z),\, \nu(1, d)\bigr),\\
+W_t(x_1, x_2, 2) &= \frac{1}{6} \sum_{d=1}^{6} \min_{z \in A(x_1, x_2, 2, d)} W_{t+1}\bigl(f(x_1, x_2, 2, d, z),\, \nu(2, d)\bigr).
+\end{align*}
+The value of the $T$-roll truncated game from the initial configuration is $W_0^{(T)}(\mathbf{0}, \mathbf{0}, 1) = \mathbb{P}(\text{I wins in} \le T) - \mathbb{P}(\text{II wins in} \le T)$.
+
+\paragraph{Infinite-horizon Shapley equation.}
+In the undiscounted infinite-horizon game, $W$ satisfies the same equations with $W_t = W_{t+1} = W$ and boundary conditions $W(\mathbf{L}, x_2, p) = +1$, $W(x_1, \mathbf{L}, p) = -1$. In the discounted version with $\gamma \in (0, 1)$, using the one-shot reward $r$ and boundary $W(\mathbf{L}, x_2, p) = W(x_1, \mathbf{L}, p) = 0$, the Bellman (Shapley) operator $\mathcal{T}_\gamma$ reads, for non-terminal $(x_1, x_2)$:
+\begin{align*}
+(\mathcal{T}_\gamma W)(x_1, x_2, 1) &= \frac{1}{6} \sum_{d=1}^{6} \max_{z \in A(x_1, x_2, 1, d)} \Bigl(r(x_1, x_2, 1, d, z) + \gamma\, W\bigl(f(x_1, x_2, 1, d, z),\, \nu(1, d)\bigr)\Bigr),\\
+(\mathcal{T}_\gamma W)(x_1, x_2, 2) &= \frac{1}{6} \sum_{d=1}^{6} \min_{z \in A(x_1, x_2, 2, d)} \Bigl(r(x_1, x_2, 2, d, z) + \gamma\, W\bigl(f(x_1, x_2, 2, d, z),\, \nu(2, d)\bigr)\Bigr).
+\end{align*}
+The value of the full game starting from base is $W^*(\mathbf{0}, \mathbf{0}, 1)$ (resp.\ $W_\gamma^*(\mathbf{0}, \mathbf{0}, 1)$). Since $\mathcal{T}_\gamma$ is a $\gamma$-contraction in the supremum norm $\|\cdot\|_\infty$, the equation $W = \mathcal{T}_\gamma W$ has a unique solution $W_\gamma^*$.
+
+\paragraph{Why the backward sweep of Part~1 no longer applies.}
+Unlike Part~1, captures strictly decrease $\sum_{i=1}^{H} x_q^i$, and a pass with $d \in \{1, \dots, 5\}$ switches the turn to $(x_1, x_2, 3-p)$ rather than looping back to $(x_1, x_2, p)$ (only a pass with $d = 6$ loops back to the same state). Hence the state graph contains cycles, so states cannot be ordered to compute $W$ in a single sweep.
+
+\subsection{Almost-sure termination and choice of $T$}
+
+Let $\tau = \inf\{t \ge 0 : s_t \in S_T\}$ be the termination time (number of rolls until one player brings all horses home). Because of captures, there is no finite deterministic upper bound $T$ after which every game is guaranteed to have ended. Nevertheless, standard Ludo terminates with probability $1$.
+
+\begin{proposition}[Almost-sure termination]
+Assume $l \ge 6$ (so that $\{L-5, \dots, L\} \subseteq \{N+1, \dots, L\}$ lies strictly beyond the shared track, as in standard Ludo with $N=52$, $l=6$, $L=58$). Let
+\[
+M = 2H\bigl(1 + \lfloor (L - 2)/6 \rfloor\bigr) + 10H - 1, \qquad \delta = 6^{-M} > 0.
+\]
+Then, for every pair of (possibly history-dependent) strategies $(\sigma_1, \sigma_2)$, every non-terminal pre-roll configuration $(x_1, x_2, p)$, and every integer $k \ge 0$,
+\[
+\mathbb{P}_{(x_1, x_2, p)}^{\sigma_1, \sigma_2}(\tau > kM) \le (1 - \delta)^k.
+\]
+In particular, $\mathbb{P}(\tau < \infty) = 1$, $\mathbb{E}[\tau] < \infty$, and the objective of maximizing expected payoff coincides with maximizing the probability of winning.
+\end{proposition}
+
+\begin{proof}
+Consider the following state-dependent sequence of die rolls starting from any non-terminal pre-roll configuration $(x_1, x_2, p)$: whenever it is player $r$'s turn and player $r$ still has at least one horse in $\{0, \dots, L-6\}$, roll $6$; otherwise (all horses of player $r$ lie in $\{L-5, \dots, L\}$), roll $1$.
+\begin{enumerate}
+\item \emph{Phase 1 (player $p$ enters the safe zone).} As long as $p$ has a horse in $\{0, \dots, L-6\}$, rolling $6$ provides a legal move, keeps the turn with $p$, and strictly increases $\sum_i x_p^i$ (by $1$ from $0$, by $6$ on the board). Each horse needs at most $1 + \lfloor (L-2)/6 \rfloor$ moves to reach $\{L-5, \dots, L\}$ (worst case: starting from $0$). Once all horses of $p$ lie in $\{L-5, \dots, L\} \subseteq \{N+1, \dots, L\}$, they cannot be captured anymore. If $p$ has not yet won, rolling $1$ is legal, moves one horse forward inside $\{N+1, \dots, L\}$ (leaving $\sum_i (L - x_p^i) \le 5H - 1$), and passes the turn to $q = 3 - p$.
+\item \emph{Phase 2 (player $q$ enters the safe zone).} If the game has not ended, $q$ rolls $6$ at most $H(1 + \lfloor (L-2)/6 \rfloor)$ times until all horses of $q$ also lie in $\{L-5, \dots, L\} \subseteq \{N+1, \dots, L\}$; during this phase $q$ cannot capture any horse of $p$.
+\item \emph{Phase 3 (finish).} If neither player has won yet, captures are permanently impossible. Alternating rolls of $1$ are always legal and strictly increase the active player's sum by $1$ on each roll. Since it is $q$'s turn and $p$ has remaining distance at most $5H - 1$, player $p$ wins within at most $2(5H - 1) = 10H - 2$ rolls (unless $q$ wins earlier).
+\end{enumerate}
+Thus, regardless of the players' strategies, this specific roll sequence forces termination within at most $M$ rolls. Since each roll is drawn independently and uniformly from $\{1, \dots, 6\}$, we have $\mathbb{P}(\tau \le (k+1)M \mid \mathcal{F}_{kM}, \tau > kM) \ge 6^{-M} = \delta$ on every block of length $M$. Iterating over $k$ blocks yields $\mathbb{P}(\tau > kM) \le (1 - \delta)^k \to 0$ as $k \to \infty$, and therefore $\mathbb{P}(\tau < \infty) = 1$ and $\mathbb{E}[\tau] \le M / \delta < \infty$.
+\end{proof}
+
+\paragraph{Consequence for backward induction and how to choose $T$.}
+Because the truncated payoff equals the infinite-horizon payoff on $\{\tau \le T\}$ and differs by at most $1$ on $\{\tau > T\}$, the finite-horizon value $W_0^{(T)}$ satisfies
+\[
+\bigl\|W_0^{(T)} - W^*\bigr\|_\infty \le \sup_{(x_1, x_2, p),\, \sigma_1, \sigma_2} \mathbb{P}_{(x_1, x_2, p)}^{\sigma_1, \sigma_2}(\tau > T) \le (1 - \delta)^{\lfloor T / M \rfloor} \xrightarrow[T \to \infty]{} 0.
+\]
+Hence there is no ``exact'' finite horizon $T$: backward induction with horizon $T$ approximates the infinite-horizon game as $T \to \infty$. The bound $(1 - \delta)^{\lfloor T/M \rfloor}$ guarantees convergence theoretically, but is far too loose numerically (for $N=52, l=6, H=2$, $M = 59$ and $\delta = 6^{-59}$). In practice, $T$ is handled in one of three ways:
+\begin{enumerate}
+\item \emph{Empirical/convergence criterion ($\gamma = 1$):} since the game is time-homogeneous, let $U_k = W_{T-k}$ denote the value with $k$ rolls remaining. Starting from $U_0 = W_T$, iterate $U_{k+1} = \mathcal{T}_1 U_k$ until the change between successive iterates falls below a chosen tolerance $\varepsilon > 0$ (i.e., $\|U_{k+1} - U_k\|_\infty < \varepsilon$), and verify stability by checking that $|U_{2T}(\mathbf{0}, \mathbf{0}, 1) - U_T(\mathbf{0}, \mathbf{0}, 1)| < \varepsilon$. (Equivalently, estimate $\mathbb{P}(\tau > T)$ by Monte Carlo simulation and pick $T$ so that $\mathbb{P}(\tau > T) < \varepsilon$.)
+\item \emph{Discounted approximation with an explicit bound on $T$ ($\gamma \in (0, 1)$):} to obtain a rigorous a priori choice of $T$—and to handle variants where almost-sure termination might fail—use the discounted Shapley operator $\mathcal{T}_\gamma$ with $\gamma$ close to $1$ (e.g., $\gamma = 0.999$) starting from $U_0 \equiv 0$. Since $|W_\gamma^*| \le 1$ and $\mathcal{T}_\gamma$ is a $\gamma$-contraction, $\|U_T - W_\gamma^*\|_\infty \le \gamma^T \|U_0 - W_\gamma^*\|_\infty \le \gamma^T$. Thus $\|U_T - W_\gamma^*\|_\infty \le \varepsilon$ is guaranteed whenever
+\[
+T \ge \frac{\ln \varepsilon}{\ln \gamma}.
+\]
+(For instance, $\gamma = 0.99$ and $\varepsilon = 10^{-3}$ require $T \ge 688$.) Because $\mathbb{E}[\tau] < \infty$, $W_\gamma^* \to W^*$ uniformly as $\gamma \to 1^-$.
+\item \emph{Truncated-game interpretation:} fix an arbitrary rule cutoff $T$ (e.g., $T = 500$ rolls) and declare a draw ($0$) if neither player has won after $T$ rolls; in that case backward induction with horizon $T$ is exact for the truncated game.
+\end{enumerate}
+
+\subsection{Algorithm}
+
+Writing $U_k = W_{T-k}$ turns finite-horizon backward induction (with $\gamma = 1$, initialized at $U_0 = \pm 1$ on terminal configurations and $0$ elsewhere) and discounted value iteration (with $\gamma \in (0, 1)$, initialized at $U_0 \equiv 0$ using the one-shot reward $r$) into the same iterative algorithm.
+
+\begin{algorithm}[H]
+\caption{Backward induction / value iteration for the two-player game}
+\begin{algorithmic}[1]
+\State \textbf{Input:} board parameters $N, l, H$ ($L = N + l$), discount $\gamma \in (0, 1]$, max horizon $T$, tolerance $\varepsilon > 0$
+\State \textbf{Output:} approximate value $U$ and pure policy $\pi$
+\State Initialize $U(x_1, x_2, p)$: if $\gamma = 1$, set $+1$ when $x_1 = \mathbf{L}$, $-1$ when $x_2 = \mathbf{L}$, and $0$ otherwise; if $\gamma < 1$, set $U \equiv 0$
+\For{$k = 0, 1, \dots, T - 1$}
+    \State $U_{\mathrm{new}} \leftarrow U$
+    \ForAll{non-terminal $(x_1, x_2, p)$}
+        \State $\Sigma \leftarrow 0$
+        \For{$d = 1, \dots, 6$}
+            \State Define $Q(z) = r(x_1, x_2, p, d, z) + \gamma\, U\bigl(f(x_1, x_2, p, d, z),\, \nu(p, d)\bigr)$ (with $r \equiv 0$ if $\gamma = 1$)
+            \If{$p = 1$}
+                \State $\pi(x_1, x_2, 1, d) \leftarrow \arg\max_{z \in A(x_1, x_2, 1, d)} Q(z)$
+            \Else
+                \State $\pi(x_1, x_2, 2, d) \leftarrow \arg\min_{z \in A(x_1, x_2, 2, d)} Q(z)$
+            \EndIf
+            \State $\Sigma \leftarrow \Sigma + Q\bigl(\pi(x_1, x_2, p, d)\bigr)$
+        \EndFor
+        \State $U_{\mathrm{new}}(x_1, x_2, p) \leftarrow \Sigma / 6$
+    \EndFor
+    \State $\Delta \leftarrow \|U_{\mathrm{new}} - U\|_\infty$; \quad $U \leftarrow U_{\mathrm{new}}$
+    \If{$\Delta < \varepsilon$} \textbf{break} \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Remark (symmetry reduction).}
+Since each player's $H$ horses are indistinguishable, sorting $x_1$ and $x_2$ in non-decreasing order after every transition $f$ shrinks the number of position pairs by up to $(H!)^2$ (a factor of $4$ for $H = 2$) without changing the value or optimal actions.
+
+\paragraph{Remark (rule variants).}
+If extra rolls are granted only when a $6$ produces a legal move (or also on captures / reaching $L$), it suffices to update $\nu(p, d)$ accordingly. If three consecutive $6$s forfeit the turn, one appends a counter $c \in \{0, 1, 2\}$ to the state (and passes the turn when $c = 2$ and $d = 6$); note that capping consecutive $6$s can affect Phase~1 of the termination proof, though almost-sure termination still follows along similar lines by replacing streaks of $6$s with alternating rolls.
