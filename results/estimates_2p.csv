@@ -1,0 +1,15 @@
+task,N,H,estimated_seconds,estimated_memory_mb,basis
+scaling,52,1,0.2,23,measured in the 4 GB virtual machine
+scaling,12,2,0.6,28,measured in the 4 GB virtual machine
+scaling,20,2,1.6,28,measured in the 4 GB virtual machine
+scaling,36,2,7.6,52,measured in the 4 GB virtual machine
+scaling,52,2,24.6,123,measured in the 4 GB virtual machine
+scaling,12,3,13,123,measured in the 4 GB virtual machine
+scaling,20,3,90,430,extrapolated from single passes
+scaling,28,3,420,1900,extrapolated from single passes
+scaling,12,4,360,1700,extrapolated from single passes
+scaling,36,3,1200,6400,extrapolated from single passes
+convergence,52,2,420,,extrapolated from one policy evaluation (67 s)
+discount,52,2,480,,extrapolated from one policy evaluation (67 s)
+strategy,52,2,35,,measured in the 4 GB virtual machine
+baselines,52,2,540,,extrapolated from one policy evaluation (67 s)

@@ -1,0 +1,16 @@
+quantity,value
+"W*(0,0,1)",0.01952131434041992
+mean number of rolls,92.62748
+99% quantile of rolls,150.0
+longest game,210
+M of Lemma 2,59
+log10(delta) of Lemma 2,-45.91092377263497
+T certified for eps=0.01,157
+T of the doubling test for eps=0.01,1
+its true error for eps=0.01,0.01952131434041992
+T certified for eps=0.0001,208
+T of the doubling test for eps=0.0001,1
+its true error for eps=0.0001,0.01952131434041992
+T certified for eps=1e-06,256
+T of the doubling test for eps=1e-06,1
+its true error for eps=1e-06,0.01952131434041992

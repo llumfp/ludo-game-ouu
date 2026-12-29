@@ -1,0 +1,7 @@
+date: 2026-12-28 11:53
+command: python -m experiments.experiment_2p stopping --device Apple M4, 16 GB RAM (Linux virtual machine, 4 GB)
+parameters: {'experiments': ['stopping'], 'lane': 6, 'boards': [(12, 1), (20, 1), (28, 1), (36, 1), (44, 1), (52, 1), (12, 2), (20, 2), (28, 2), (36, 2), (44, 2), (52, 2), (12, 3), (20, 3), (28, 3), (12, 4), (36, 3)], 'eps': 1e-06, 'track': 52, 'horses': 2, 'gammas': [0.9, 0.95, 0.99, 0.995, 0.999, 0.9999], 'horizons': [10, 20, 40, 80, 160], 'games': 100000, 'seed': 2027, 'output': 'results_2p', 'device': 'Apple M4, 16 GB RAM (Linux virtual machine, 4 GB)'}
+seconds: 39
+device: Apple M4, 16 GB RAM (Linux virtual machine, 4 GB)
+system: Linux-6.8.0-149-generic-aarch64-with-glibc2.35, 4 logical CPUs
+python: 3.10.12, numpy: 2.2.6
