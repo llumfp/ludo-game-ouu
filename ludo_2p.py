@@ -19,12 +19,12 @@ shared track sends it back to the base, no blockades and no safe squares.
 
 import numpy as np
 
-from ludo_1p import BASE, LudoGame1Player
+from ludo_game import BASE, LudoGame
 
 RANDOM = "random"  # policy that moves a uniformly random legal horse
 
 
-class LudoGame2Players:
+class LudoGame2Players(LudoGame):
     """
     Rules of the two-player game, and Algorithm 2 in pure Python.
     A state is (x1, x2, p): the sorted positions of both players and the player to move.
@@ -36,11 +36,9 @@ class LudoGame2Players:
             raise ValueError("N must be even: the starting squares are N/2 apart")
         if lane < 6:
             raise ValueError("lane must be >= 6 (assumption of Lemma 2)")
+        super().__init__(N + lane, num_horses)  # L = N + l is the position of the end
         self.N = N              # squares of the shared track
         self.lane = lane        # l: private lane + end
-        self.L = N + lane       # position of the end
-        self.H = num_horses
-        self.one_player = LudoGame1Player(self.L, num_horses)  # movement rules
         self.home = (self.L,) * num_horses
 
     def initial_state(self):
@@ -49,7 +47,7 @@ class LudoGame2Players:
 
     def states(self):
         # every (x1, x2, p) except (L, L, p), which cannot be reached
-        X = self.one_player.states()
+        X = self.position_vectors()
         return [(x1, x2, p) for x1 in X for x2 in X for p in (1, 2)
                 if not (x1 == self.home and x2 == self.home)]
 
@@ -58,9 +56,12 @@ class LudoGame2Players:
         x1, x2, _ = state
         return 1 if x1 == self.home else 2 if x2 == self.home else 0
 
+    def is_terminal(self, state):
+        return self.winner(state) != 0
+
     def actions(self, state, die):
         # A(x1, x2, p, d): horses that player p can move ([] means pass)
-        return self.one_player.actions(state[state[2] - 1], die)
+        return self.legal_horses(state[state[2] - 1], die)
 
     def capture(self, u, opponent):
         # opponent horses on the same square as a horse landing on u return to the base
@@ -75,8 +76,8 @@ class LudoGame2Players:
         p = state[2]
         q = 3 - p
         if action is not None:
-            u = self.one_player._destination(x[p - 1][action], die)
-            x[p - 1] = self.one_player.next_state(x[p - 1], die, action)
+            u = self.destination(x[p - 1][action], die)
+            x[p - 1] = self.move(x[p - 1], die, action)
             x[q - 1] = self.capture(u, x[q - 1])
         return x[0], x[1], (p if die == 6 else q)
 
@@ -120,7 +121,7 @@ class FastSolver2P:
       discounted_value_iteration    one run from 0 with gamma < 1, stops when a pass
                                     changes no value by eps or more
 
-    Position vectors are numbered 0, ..., C-1 (order of LudoGame1Player.states), so
+    Position vectors are numbered 0, ..., C-1 (order of LudoGame.position_vectors), so
     0 is the base and C-1 the end. Values are stored from the side of the player to
     move: v[a, b] has the player to move at a and the opponent at b.
 
@@ -135,7 +136,7 @@ class FastSolver2P:
     def __init__(self, game, dtype=np.float64):
         self.game = game
         self.dtype = dtype
-        self.X = game.one_player.states()
+        self.X = game.position_vectors()
         self.index = {x: i for i, x in enumerate(self.X)}
         self.C = len(self.X)
 
@@ -155,9 +156,9 @@ class FastSolver2P:
             row = []
             for die in range(1, 7):
                 legal = []
-                for z in game.one_player.actions(x, die):
-                    a_next = self.index[game.one_player.next_state(x, die, z)]
-                    u = game.one_player._destination(x[z], die)
+                for z in game.legal_horses(x, die):
+                    a_next = self.index[game.move(x, die, z)]
+                    u = game.destination(x[z], die)
                     self.next_index[a, die - 1, z] = a_next
                     self.landing[a, die - 1, z] = u
                     legal.append((z, a_next, u))
