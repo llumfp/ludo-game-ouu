@@ -1,0 +1,17 @@
+first_player,second_player,first_wins,row_wins_averaged_over_start
+optimal,optimal,0.51035,0.49999999999999994
+optimal,capture first,0.60487,0.59819
+optimal,Part 1 optimal,0.63908,0.6287699999999999
+optimal,random,0.71555,0.7070799999999999
+capture first,optimal,0.40849,0.40181
+capture first,capture first,0.51298,0.5
+capture first,Part 1 optimal,0.55029,0.53791
+capture first,random,0.63183,0.62106
+Part 1 optimal,optimal,0.38154,0.37123
+Part 1 optimal,capture first,0.47447,0.46209
+Part 1 optimal,Part 1 optimal,0.51203,0.5
+Part 1 optimal,random,0.58548,0.57304
+random,optimal,0.30139,0.29292
+random,capture first,0.38971,0.37894
+random,Part 1 optimal,0.4394,0.42696
+random,random,0.51345,0.5
