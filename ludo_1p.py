@@ -1,33 +1,30 @@
-"""Ludo game engine shared by every part of the project."""
+"""One-player Ludo: Markov decision process and backward sweep (Part 1)."""
 
-from itertools import combinations_with_replacement
 import numpy as np
 
-BASE = 0
+from ludo_game import BASE, LudoGame
 
-class LudoGame1Player:
+
+class LudoGame1Player(LudoGame):
     """
-    Ludo Game class for 1 Player
-    The die is not part of the state: it is passed to the methods.
-    Horses of one player are interchangeable, so sorting removes duplicates.
+    Ludo Game class for 1 Player. A state is the position vector x (sorted tuple).
+    The movement rules are in LudoGame.
     """
 
     def __init__(self, track_length=58, num_horses=4):
-        
-        self.L = track_length
-        self.H = num_horses
+        super().__init__(track_length, num_horses)
 
     def initial_state(self):
         # s0 = (0, ..., 0): all horses in the base
-        return [BASE] * self.H
+        return (BASE,) * self.H
 
     def states(self):
         # x in {0, ..., L}^H, sorted (horses are interchangeable)
-        return list(combinations_with_replacement(range(self.L+1), self.H))
+        return self.position_vectors()
 
     def actions(self, state, die):
-        # A(x, d): horses i with (x^i = 0 and d = 6) or (1 <= x^i <= L-1 and x^i + d <= L)
-        return [i for i in range(self.H) if self._destination(state[i], die)]
+        # A(x, d)
+        return self.legal_horses(state, die)
 
     def print_possible_actions(self, state, die):
         for i in range(self.H):
@@ -35,10 +32,8 @@ class LudoGame1Player:
                 print(f"It is possible to move horse in position {state[i]}")
 
     def next_state(self, state, die, action):
-        # f(x, d, z): only horse z changes
-        new_state = list(state)
-        new_state[action] = self._destination(state[action], die)
-        return tuple(sorted(new_state))
+        # f(x, d, z)
+        return self.move(state, die, action)
 
     def is_terminal(self, state):
         # x = (L, ..., L), i.e. s in S_T
@@ -74,14 +69,6 @@ class LudoGame1Player:
             W[x] = (-1 + Sigma/6)/(1 - k/6)
 
         return W, pi
-
-    def _destination(self, position, die):
-        # f(x, d, z)^z, or None if horse z cannot move (z not in A(x, d))
-        if position==0:
-            return 1 if die==6 else None  # enter the board only with a 6
-        else:
-            destination = position + die
-            return destination if destination <= self.L else None  # exact roll needed to reach L
 
 
 if __name__=='__main__':

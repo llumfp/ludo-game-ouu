@@ -249,7 +249,8 @@ $U\gets(U^-+U^+)/2$\;
 
 \subsubsection{Implementation}\label{sec:two-implementation}
 
-The code of this part is in \texttt{ludo\_2p.py}. It contains four solvers, listed in
+The movement rules are in an abstract class, \texttt{LudoGame} (file \texttt{ludo\_game.py}), from which the
+game classes of each part inherit. The code of this part is in \texttt{ludo\_2p.py}. It contains four solvers, listed in
 Table~\ref{tab:two-solvers}.
 
 \begin{table}[ht]

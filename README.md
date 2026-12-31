@@ -20,6 +20,7 @@ The rules, models, algorithms, results and conclusions are in the **report** (`r
 ## Repository structure
 
 ```
+ludo_game.py                  movement rules shared by every part (abstract class)
 ludo_1p.py                    Part 1: one-player game and backward sweep
 tests/                        tests (run with pytest)
 experiments/experiment_1p.py  Part 1: scaling experiment
